@@ -20,8 +20,7 @@
 在終端機中輸入以下指令，將 Docker Hub 上的這個特定版本 Image 下載到你的本機電腦：
 
 ```bash
-docker pull apache/airflow:slim-latest-python3.13
-
+docker pull apache/airflow:3.2.2-python3.13
 ```
 
 *執行後，你會在 Docker Desktop 的 **Images** 分頁中看到這條紀錄。*

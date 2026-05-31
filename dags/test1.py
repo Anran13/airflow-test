@@ -1,26 +1,82 @@
+import os
+import time
+import logging
 from datetime import datetime, timedelta
-from airflow import DAG
-from airflow.operators.python import PythonOperator
+from airflow.models.dag import DAG
+from airflow.providers.standard.operators.python import PythonOperator, BranchPythonOperator
+from airflow.providers.standard.operators.empty import EmptyOperator
 
-# 定義預設參數
+# 修正點 1：在參數列使用 **kwargs 接收所有 Airflow 內建變數（包含時間）
+def _check_weekday(**kwargs): 
+    # 直接從 kwargs 字典中把系統自動帶入的 logical_date 拿出來！
+    logical_date = kwargs['logical_date']
+    
+    logging.info(f"當前檢查的邏輯時間為: {logical_date}")
+    
+    # 判斷星期幾 (1~5 是工作日)
+    if logical_date.isoweekday() <= 5:
+        return 'is_workday'
+    else:
+        return 'is_holiday'
+
+
+def _get_metadata():
+    logging.info('get_metadata' + '~'*30 + '!!!')
+
+
+def _clean_data():
+    logging.info('clean_data' + '~'*30 + '!!!')
+
+
 default_args = {
-    'owner': 'user',
-    'start_date': datetime(2026, 1, 1),
+    'owner': 'AxotZero',
+    'start_date': datetime(2020, 8, 21),
+    'retries': 2,
+    'retry_delay': timedelta(minutes=5)
 }
 
-# 宣告 DAG (工作流)
 with DAG(
-    'my_first_docker_dag',        # 這是在網頁上會顯示的 DAG ID
+    dag_id='tutorial', 
     default_args=default_args,
-    schedule_interval=None,       # 手動觸發
-    catchup=False,
+    schedule='@daily',
+    catchup=False
 ) as dag:
 
-    def hello_airflow():
-        print("Hello, there! This is running inside Docker!")
-
-    # 定義一個任務
-    run_test = PythonOperator(
-        task_id='print_hello_task',
-        python_callable=hello_airflow,
+    tw_stock_start = EmptyOperator(
+        task_id='tw_stock_start'
     )
+
+    # 修正點 2：不要用 op_args 了，直接留空！
+    # 因為 Airflow 在執行 PythonFunction 時，本來就會自動把所有 Context（包含 logical_date）塞進 kwargs 傳進去
+    check_weekday_task = BranchPythonOperator(
+        task_id='check_weekday',
+        python_callable=_check_weekday,
+        # 移除了 op_args，乾乾淨淨！
+    )
+
+    is_holiday = EmptyOperator(
+        task_id='is_holiday'
+    )
+
+    is_workday = EmptyOperator(
+        task_id='is_workday'
+    )
+
+    get_metadata = PythonOperator(
+        task_id='get_metadata',
+        python_callable=_get_metadata,
+    )
+
+    clean_data = PythonOperator(
+        task_id='clean_data',
+        python_callable=_clean_data,
+    )
+
+    tw_stock_end = EmptyOperator(
+        task_id='tw_stock_end',
+        trigger_rule='one_success'
+    )
+
+    tw_stock_start >> check_weekday_task >> [is_workday, is_holiday]
+    is_holiday >> tw_stock_end
+    is_workday >> get_metadata >> clean_data >> tw_stock_end

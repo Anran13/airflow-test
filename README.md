@@ -1,4 +1,4 @@
-要在 Docker Desktop 中使用這個 `apache/airflow:slim-latest-python3.13` 映像檔（Image）來建立並執行容器（Container），最直接、最不容易出錯的方式是透過 **終端機（Terminal）指令** 來拉取並運行它。
+要在 Docker Desktop 中使用這個 `apache/airflow:3.2.2-python3.13` 映像檔（Image）來建立並執行容器（Container），最直接、最不容易出錯的方式是透過 **終端機（Terminal）指令** 來拉取並運行它。
 
 以下是完整的安裝與啟動步驟：
 
@@ -27,33 +27,10 @@ docker pull apache/airflow:3.2.2-python3.13
 
 ### 步驟 4：建立並執行容器 (Run Container)
 
-Airflow 在啟動時通常需要初始化資料庫，並且需要設定 `AIRFLOW_UID`（在 Linux/Mac 上防範權限問題）。
-
-請在終端機執行以下指令來啟動一個測試用的 Airflow 容器：
-
-#### Windows (PowerShell) 執行：
+在本地端開啟VScode在 Windows (PowerShell) 執行：
 
 ```powershell
-docker run -d `
-  --name my_airflow_test `
-  -p 8080:8080 `
-  -e AIRFLOW__CORE__LOAD_EXAMPLES=True `
-  apache/airflow:slim-latest-python3.13 `
-  standalone
-
-```
-
-#### Mac / Linux (或 Git Bash) 執行：
-
-```bash
-docker run -d \
-  --name my_airflow_test \
-  -p 8080:8080 \
-  -e AIRFLOW__CORE__LOAD_EXAMPLES=True \
-  --user "$(id -u):0" \
-  apache/airflow:slim-latest-python3.13 \
-  standalone
-
+docker run -d --name my_airflow_test -p 8080:8080 -v "C:/Users/github/airflow-test/dags:/opt/airflow/dags" apache/airflow:3.2.2-python3.13 standalone
 ```
 
 > **指令參數小解密：**
@@ -76,12 +53,7 @@ docker run -d \
 > `Login with username: admin  password: xxxxxxxx`
 
 
-
-
 3. 使用帳號 `admin` 與日誌中的密碼即可成功登入 Airflow 控制台！
+4. 若container設定錯誤可以強制刪除
+> `docker rm -f my_airflow_test`
 
-### ⚠️ 溫馨提醒（關於 slim 版本）
-
-你選擇的 `slim` 版本是**極簡版**，它為了縮減檔案大小（約 264MB），並沒有預先安裝其他的 Provider 套件（例如 Amazon, Google, PostgreSQL 等連線套件）。
-
-如果你後續開發發現需要連接其他外部資料庫或雲端服務，會需要透過自訂 `Dockerfile` 或是進入容器內手動 `pip install` 補上需要的套件喔！
